@@ -1,7 +1,7 @@
 id=FuckAd
 name=FuckAd
-version=v1.0.0
-versionCode=100
+version=2.0.0
+versionCode=2000000
 author=YuyuAww
-description=[😋生效中] 3 条规则有效; -3 条规则去重; 85 条白名单规则; 3 条黑名单规则; 上次同步日期 2026-01-03 10:34:44;
+description=Systemless Hosts 去广告 · 订阅更新、定时与回滚 · 请在 WebUI 或操作日志中核对生效状态
 updateJson=https://raw.githubusercontent.com/YuyuAww/FuckAd/main/update.json

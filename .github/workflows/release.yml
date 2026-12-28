@@ -1,103 +1,58 @@
-name: Build & Release Magisk Module
-
+name: Publish verified module
 on:
   push:
-    tags:
-      - 'v*'
-
+    tags: ['v*']
 permissions:
-  contents: write
-
+  contents: read
+concurrency:
+  group: fuckad-publish
+  cancel-in-progress: false
 jobs:
-  build:
+  test:
+    uses: ./.github/workflows/test.yml
+  publish:
+    needs: test
     runs-on: ubuntu-latest
-
+    timeout-minutes: 10
+    permissions:
+      contents: write
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
-      # 解析版本号
-      - name: Parse version
+      - name: Check tag, ancestry, and build version
         run: |
-          RAW_VERSION=${GITHUB_REF#refs/tags/}   # v1.2.3
-          VERSION=${RAW_VERSION#v}              # 1.2.3
-
-          IFS='.' read -r MAJOR MINOR PATCH <<< "$VERSION"
-          VERSION_CODE=$((MAJOR * 1000000 + MINOR * 1000 + PATCH))
-
-          echo "RAW_VERSION=$RAW_VERSION" >> $GITHUB_ENV
-          echo "VERSION=$VERSION" >> $GITHUB_ENV
-          echo "VERSION_CODE=$VERSION_CODE" >> $GITHUB_ENV
-
-      # 更新 module.prop（仅用于打包）
-      - name: Update module.prop
+          set -euo pipefail
+          git merge-base --is-ancestor HEAD origin/main
+          python3 tools/build.py --tag "$GITHUB_REF_NAME"
+          git show origin/main:update.json > "$RUNNER_TEMP/old.json"
+          python3 - "$RUNNER_TEMP/old.json" <<'PY'
+          import json, sys
+          old=json.load(open(sys.argv[1])); new=json.load(open('dist/update.json'))
+          if new['versionCode'] <= old['versionCode']: raise SystemExit('OTA must move forward')
+          PY
+      - name: Upload, download again and verify before changing OTA
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          sed -i "s/^version=.*/version=${VERSION}/" module.prop
-          sed -i "s/^versionCode=.*/versionCode=${VERSION_CODE}/" module.prop
-
-      # 打包 Magisk 模块
-      - name: Build Magisk module zip
+          set -euo pipefail
+          cd dist
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "FuckAd $GITHUB_REF_NAME" --notes-file ../CHANGELOG.md *.zip *.zip.sha256 MANIFEST.sha256
+          fi
+          mkdir check
+          gh release download "$GITHUB_REF_NAME" --dir check --pattern 'FuckAd-*.zip*'
+          cmp *.zip.sha256 check/*.zip.sha256
+          (cd check && sha256sum -c *.zip.sha256)
+          cmp *.zip check/*.zip
+      - name: Fast-forward OTA metadata only
         run: |
-          ZIP_NAME=FuckAd-${VERSION}.zip
-          echo "ZIP_NAME=$ZIP_NAME" >> $GITHUB_ENV
-
-          zip -r "$ZIP_NAME" . \
-            -x ".git/*" \
-            -x ".github/*" \
-            -x "CHANGELOG.md" \
-            -x "LICENSE" \
-            -x "update.json" \
-            -x "*.sha256"
-
-      # 生成 SHA256
-      - name: Generate SHA256
-        run: |
-          sha256sum "$ZIP_NAME" > "$ZIP_NAME.sha256"
-          SHA256=$(cut -d ' ' -f1 "$ZIP_NAME.sha256")
-          echo "SHA256=$SHA256" >> $GITHUB_ENV
-
-      # 生成 Magisk OTA update.json（使用 CHANGELOG.md）
-      - name: Generate update.json
-        run: |
-          cat > update.json <<EOF
-          {
-            "version": "${VERSION}",
-            "versionCode": ${VERSION_CODE},
-            "zipUrl": "https://github.com/YuyuAww/FuckAd/releases/download/${RAW_VERSION}/FuckAd-${VERSION}.zip",
-            "changelog": "https://raw.githubusercontent.com/YuyuAww/FuckAd/main/CHANGELOG.md"
-          }
-          EOF
-
-      # 提交 update.json（还原 module.prop）
-      - name: Commit update.json
-        run: |
-          git config user.name "github-actions"
-          git config user.email "github-actions@github.com"
-
-          git checkout -- module.prop
-          git add update.json
-          git commit -m "Update update.json for ${RAW_VERSION}" || exit 0
-          git push origin HEAD:main
-
-      # 创建 GitHub Release
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ env.RAW_VERSION }}
-          name: ${{ env.RAW_VERSION }}
-          body: |
-            ## FuckAd Magisk Module
-
-            📄 更新日志：
-            https://github.com/YuyuAww/FuckAd/blob/main/CHANGELOG.md
-
-            ### 文件校验
-            **SHA256**
-            ```
-            ${{ env.SHA256 }}
-            ```
-          files: |
-            ${{ env.ZIP_NAME }}
-            ${{ env.ZIP_NAME }}.sha256
+          set -euo pipefail
+          cp dist/update.json "$RUNNER_TEMP/new.json"
+          git switch --detach origin/main
+          cp "$RUNNER_TEMP/new.json" update.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- update.json
+          git commit -m "Update OTA for $GITHUB_REF_NAME" -- update.json
+          git push origin HEAD:refs/heads/main

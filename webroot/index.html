@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <title>FuckAd</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="bridge.js" defer></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="shield" viewBox="0 0 24 24">
+        <path d="M12 2 3.5 5v6c0 5.7 4.6 9.1 8.5 11 3.9-1.9 8.5-5.3 8.5-11V5Z" />
+        <path d="m8 12 2.7 2.7 5.8-6" />
+      </symbol>
+      <symbol id="stack" viewBox="0 0 24 24">
+        <path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5" />
+      </symbol>
+      <symbol id="filter" viewBox="0 0 24 24">
+        <path d="M4 6h6m4 0h6M4 12h11m4 0h1M4 18h1m4 0h11" />
+        <circle cx="12" cy="6" r="2" />
+        <circle cx="17" cy="12" r="2" />
+        <circle cx="7" cy="18" r="2" />
+      </symbol>
+      <symbol id="timer" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 6v6l4 2" />
+      </symbol>
+      <symbol id="sync" viewBox="0 0 24 24">
+        <path d="M3 11A9 9 0 0 1 19 6l2 3m0-6v6h-6m6 4A9 9 0 0 1 5 18l-2-3m0 6v-6h6" />
+      </symbol>
+    </svg>
+    <header>
+      <strong
+        ><svg><use href="#shield" /></svg>FuckAd</strong
+      ><span id="version">Hosts</span
+      ><button id="reload" class="icon" aria-label="刷新状态">
+        <svg><use href="#sync" /></svg>
+      </button>
+    </header>
+    <main>
+      <div id="unavailable" class="notice" hidden>
+        当前页面没有连接管理器。请在 KernelSU、APatch 或兼容的 WebUI 宿主中打开模块。
+      </div>
+      <div role="status" id="busy" hidden>正在处理，请稍候…</div>
+      <fieldset id="workspace" disabled>
+        <section id="home">
+          <div id="hero" class="hero">
+            <span class="badge" id="mount">正在读取状态</span>
+            <div class="number" id="count">—</div>
+            <div>已生成的拦截域名</div>
+            <div class="outline" aria-hidden="true">
+              <svg><use href="#shield" /></svg>
+            </div>
+            <button class="primary" id="update">
+              <svg><use href="#sync" /></svg>立即同步
+            </button>
+          </div>
+          <div class="metrics">
+            <div><b id="enabled">—</b>启用源</div>
+            <div><b id="duplicates">—</b>重复记录</div>
+            <div><b id="skipped">—</b>跳过记录</div>
+          </div>
+          <h2>同步记录</h2>
+          <article>
+            <h3 id="result">—</h3>
+            <p id="message"></p>
+            <dl>
+              <dt>运行框架</dt>
+              <dd id="framework">—</dd>
+              <dt>上次尝试</dt>
+              <dd id="attempt">—</dd>
+              <dt>完整成功</dt>
+              <dd id="success">—</dd>
+              <dt>下次计划</dt>
+              <dd id="next">—</dd>
+            </dl>
+            <div class="buttons">
+              <button id="logBtn">查看日志</button><button id="rollback" disabled>回滚上一版</button>
+            </div>
+          </article>
+          <p class="note" id="mountHelp">
+            仅核对当前系统视图中的 Hosts 文件，不代表所有 App 都遵循系统解析。
+          </p>
+        </section>
+        <section id="feeds" hidden>
+          <div class="row">
+            <h1>订阅源</h1>
+            <button id="add" class="primary">＋ 添加</button>
+          </div>
+          <p class="note">
+            仅支持 HTTPS。只取拦截记录，跳过真实 IP
+            映射。更改源后请同步；关闭全部后，可在规则页仅应用本地名单。
+          </p>
+          <div id="sources"></div>
+          <button class="wide" id="syncAll">同步所有启用源</button>
+        </section>
+        <section id="rules" hidden>
+          <h1>域名规则</h1>
+          <article>
+            <h3>查询生成结果</h3>
+            <div class="row">
+              <input
+                id="domain"
+                aria-label="查询域名"
+                placeholder="ads.example.org"
+                autocapitalize="none"
+                spellcheck="false"
+              /><button id="lookup">查询</button>
+            </div>
+            <output id="answer"></output>
+          </article>
+          <h2>本地名单</h2>
+          <article>
+            <p>每行一个完整域名。白名单优先，不会自动放行子域名。</p>
+            <label
+              >白名单 · 放行<textarea
+                id="white"
+                autocapitalize="none"
+                spellcheck="false"
+                rows="5"
+              ></textarea>
+            </label>
+            <label
+              >黑名单 · 拦截<textarea
+                id="black"
+                autocapitalize="none"
+                spellcheck="false"
+                rows="5"
+              ></textarea>
+            </label>
+            <div class="buttons">
+              <button id="saveLists">保存名单</button
+              ><button id="apply" class="primary">保存并离线应用</button>
+            </div>
+            <p class="note">离线应用使用现有缓存。首次使用或新增源，请先联网同步。</p>
+          </article>
+        </section>
+        <section id="settings" hidden>
+          <h1>自动更新</h1>
+          <article>
+            <label
+              >更新方式<select id="mode">
+                <option value="weekly">每周</option>
+                <option value="daily">每天</option>
+                <option value="interval">按间隔</option>
+                <option value="off">仅手动</option>
+              </select></label
+            >
+            <label id="weekly"
+              >星期<select id="weekday">
+                <option value="0">星期日</option>
+                <option value="1">星期一</option>
+                <option value="2">星期二</option>
+                <option value="3">星期三</option>
+                <option value="4">星期四</option>
+                <option value="5">星期五</option>
+                <option value="6">星期六</option>
+              </select></label
+            >
+            <label id="daily">本地时间<input type="time" id="clock" required /></label>
+            <label id="intervalBox"
+              >间隔<select id="interval">
+                <option value="6">6 小时</option>
+                <option value="12">12 小时</option>
+                <option value="24">24 小时</option>
+              </select></label
+            >
+            <label class="row">仅 Wi-Fi 同步<input type="checkbox" role="switch" id="wifi" /></label>
+            <p>同样限制手动同步。休眠错过后补一次，不强制唤醒。</p>
+            <button id="saveTime" class="wide primary">保存计划</button>
+          </article>
+          <h2>配置备份</h2>
+          <article>
+            <p>备份内含订阅地址与名单，请自行妥善保管。卸载前先导出。</p>
+            <div class="buttons">
+              <button id="export">导出文本</button><button id="import">导入文本</button>
+            </div>
+          </article>
+          <footer>
+            FuckAd · YuyuAww<br />Systemless Hosts · Apache-2.0<br />github.com/YuyuAww/FuckAd
+          </footer>
+        </section>
+      </fieldset>
+    </main>
+    <nav aria-label="主导航">
+      <button data-page="home" aria-current="page">
+        <svg><use href="#shield" /></svg>概览</button
+      ><button data-page="feeds">
+        <svg><use href="#stack" /></svg>订阅</button
+      ><button data-page="rules">
+        <svg><use href="#filter" /></svg>规则</button
+      ><button data-page="settings">
+        <svg><use href="#timer" /></svg>计划
+      </button>
+    </nav>
+    <dialog id="edit">
+      <h2 id="editTitle">添加订阅源</h2>
+      <label>名称<input id="srcName" maxlength="40" placeholder="我的订阅" /></label
+      ><label
+        >HTTPS 地址<textarea
+          id="srcUrl"
+          rows="4"
+          autocapitalize="none"
+          spellcheck="false"
+        ></textarea></label
+      ><label class="row">启用<input id="srcOn" role="switch" type="checkbox" /></label>
+      <p class="error" role="alert" id="editError"></p>
+      <div class="buttons">
+        <button data-close>取消</button><button id="saveSource" class="primary">保存</button>
+      </div>
+    </dialog>
+    <dialog id="sheet">
+      <h2 id="sheetTitle"></h2>
+      <textarea id="sheetText" rows="12" aria-label="内容" spellcheck="false"></textarea>
+      <p class="error" id="sheetError"></p>
+      <div class="buttons">
+        <button data-close>关闭</button><button id="sheetOk" class="primary">确定</button>
+      </div>
+    </dialog>
+    <dialog id="confirm">
+      <h2 id="confirmTitle"></h2>
+      <p id="confirmText"></p>
+      <div class="buttons">
+        <button data-close>取消</button><button id="accept" class="primary">确认</button>
+      </div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>

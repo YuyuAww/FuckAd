@@ -1,0 +1,30 @@
+FuckAd v2.0.0 uses Android's /system/bin/curl first. The fallback Android
+arm64 curl here is byte-for-byte the binary from YuyuAww/FuckAd v1.1.0:
+https://github.com/YuyuAww/FuckAd/blob/1633cb5cbed8baac65487a7a32f99d34c8d6a0a0/bin/curl
+SHA256 2b3619bf811b33e2d434b8fc9af4828d7d3f18a81ffc1374d6f3666d90169388
+It is dynamically linked; support varies by Android system libraries.
+The original toolchain and patches have not been independently verified.
+curl project: https://curl.se/  License: https://curl.se/docs/copyright.html
+
+COPYRIGHT AND PERMISSION NOTICE
+
+Copyright (c) 1996 - 2026, Daniel Stenberg, <daniel@haxx.se>, and many
+contributors, see the THANKS file at https://curl.se/docs/thanks.html
+
+All rights reserved.
+
+Permission to use, copy, modify, and distribute this software for any purpose
+with or without fee is hereby granted, provided that the above copyright
+notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF THIRD PARTY RIGHTS. IN
+NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+OR OTHER DEALINGS IN THE SOFTWARE.
+
+Except as contained in this notice, the name of a copyright holder shall not
+be used in advertising or otherwise to promote the sale, use or other dealings
+in this Software without prior written authorization of the copyright holder.

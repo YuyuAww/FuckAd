@@ -1,5 +1,3 @@
-# 一行一个你希望从订阅规则里放行的域名 '#'开头为注释行。
-#牛头白名单，和微信QQ的白名单
 api.jsonsilo.com
 dns.weixin.qq.com.cn
 dns.weixin.qq.com
